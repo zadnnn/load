@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Loading...</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+body {
+  font-family: 'Courier New', monospace;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  cursor: none;
+}
+
+/* ── Tiled GIF background moving top-right → bottom-left ── */
+#bg {
+  position: fixed;
+  inset: 0;
+  background-image: url('https://media1.tenor.com/m/Hwzr41m08OsAAAAd/1980s-gamer-nes-gamer.gif');
+  background-repeat: repeat;
+  background-size: 220px 220px;
+  animation: bgScroll 8s linear infinite;
+  z-index: 0;
+}
+@keyframes bgScroll {
+  from { background-position: 220px 0px;   }
+  to   { background-position: 0px  220px;  }
+}
+
+/* dark overlay so content stays readable */
+#overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.50);
+  z-index: 1;
+}
+
+/* ── Top progress bar ── */
+#topbar {
+  position: fixed;
+  top: 0; left: 0;
+  height: 7px;
+  width: 0%;
+  background: #7c6af7;
+  box-shadow: 0 0 10px #7c6af7;
+  transition: width .4s ease;
+  z-index: 200;
+}
+
+/* ── Main layout ── */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 40px;
+  position: relative;
+  z-index: 10;
+}
+
+/* ── Wavy title ── */
+#server-name {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: clamp(24px, 4vw, 48px);
+  font-weight: 700;
+  letter-spacing: 2px;
+  line-height: 1.6;
+  user-select: none;
+  /* extra room so descenders don't clip */
+  padding-bottom: 14px;
+}
+.wave-char {
+  display: inline-block;
+  color: #ffffff;
+  text-shadow:
+    -1px -1px 0 rgba(255,255,255,0.9),
+     1px -1px 0 rgba(255,255,255,0.9),
+    -1px  1px 0 rgba(255,255,255,0.9),
+     1px  1px 0 rgba(255,255,255,0.9),
+     0    0   8px rgba(255,255,255,0.35);
+  /* slow, smooth, pure vertical sine wave */
+  animation: wave 3s ease-in-out infinite;
+  transition: color 0.15s ease;
+  will-change: transform;
+}
+.wave-char.space { width: 0.3em; }
+
+@keyframes wave {
+  0%   { transform: translateY(0px);   }
+  25%  { transform: translateY(-10px); }
+  50%  { transform: translateY(0px);   }
+  75%  { transform: translateY(10px);  }
+  100% { transform: translateY(0px);   }
+}
+
+/* ── Map badge ── */
+#map-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(124,106,247,0.5);
+  background: rgba(124,106,247,0.18);
+  font-size: 12px;
+  color: #c4bfff;
+  letter-spacing: .4px;
+  text-shadow:
+    -1px -1px 0 rgba(255,255,255,0.5),
+     1px  1px 0 rgba(255,255,255,0.5);
+}
+
+/* ── Card ── */
+.card {
+  width: min(440px, 90vw);
+  background: rgba(0,0,0,0.42);
+  border: 1px solid rgba(255,255,255,0.15);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-radius: 14px;
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pill {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.15);
+  color: #ffffffcc;
+  text-shadow:
+    -1px -1px 0 rgba(255,255,255,0.4),
+     1px  1px 0 rgba(255,255,255,0.4);
+}
+
+.progress-track {
+  height: 6px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: #7c6af7;
+  border-radius: 999px;
+  transition: width .5s cubic-bezier(.4,0,.2,1);
+  box-shadow: 0 0 8px #7c6af7;
+}
+.progress-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: rgba(255,255,255,0.55);
+  text-shadow:
+    -1px -1px 0 rgba(255,255,255,0.3),
+     1px  1px 0 rgba(255,255,255,0.3);
+}
+
+.status-row { display: flex; align-items: center; gap: 10px; }
+
+#status {
+  font-size: 13px;
+  color: #ffffffcc;
+  text-shadow:
+    -1px -1px 0 rgba(255,255,255,0.5),
+     1px  1px 0 rgba(255,255,255,0.5);
+}
+#file-info {
+  font-size: 11px;
+  color: rgba(255,255,255,0.45);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(124,106,247,0.3);
+  border-top-color: #7c6af7;
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Tips ── */
+#tip {
+  position: fixed;
+  bottom: 24px;
+  left: 0; right: 0;
+  text-align: center;
+  font-size: 12px;
+  color: rgba(255,255,255,0.75);
+  text-shadow:
+    -1px -1px 0 rgba(255,255,255,0.6),
+     1px  1px 0 rgba(255,255,255,0.6),
+     0    0   6px rgba(255,255,255,0.25);
+  padding: 0 20px;
+  transition: opacity .4s;
+  z-index: 20;
+}
+
+/* ── Custom cursor ── */
+#cursor {
+  position: fixed;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #7c6af7;
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  z-index: 9999;
+  background: rgba(124,106,247,0.12);
+  transition: width .12s ease, height .12s ease, background .12s ease;
+}
+.trail-dot {
+  position: fixed;
+  border-radius: 50%;
+  background: #7c6af7;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  z-index: 9998;
+}
+
+/* ── Click ripple ── */
+.ripple {
+  position: fixed;
+  border-radius: 50%;
+  border: 2px solid rgba(124,106,247,0.75);
+  pointer-events: none;
+  z-index: 9990;
+  transform: translate(-50%, -50%);
+  animation: rippleOut .65s ease-out forwards;
+}
+@keyframes rippleOut {
+  from { width:  0px; height:  0px; opacity: 0.9; }
+  to   { width: 90px; height: 90px; opacity: 0;   }
+}
+
+/* ── Fade in ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.main > * { animation: fadeUp 0.5s ease both; }
+.main > *:nth-child(1) { animation-delay: 0.05s; }
+.main > *:nth-child(2) { animation-delay: 0.12s; }
+.main > *:nth-child(3) { animation-delay: 0.20s; }
+</style>
+</head>
+<body>
+
+<div id="bg"></div>
+<div id="overlay"></div>
+<div id="topbar"></div>
+<div id="cursor"></div>
+
+<div class="main">
+  <div id="server-name"></div>
+
+  <div>
+    <div id="map-badge">gm_flatgrass</div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <span class="pill">Condos</span>
+      <span class="pill">Max 1B players</span>
+    </div>
+
+    <div>
+      <div class="progress-row">
+        <span>Loading</span>
+        <span id="pct-label">0%</span>
+      </div>
+      <div style="height:6px;margin-top:6px;">
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="status-row">
+      <div class="spinner"></div>
+      <div>
+        <div id="status">Connecting to server...</div>
+        <div id="file-info"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tip">use paul blart playermodel</div>
+
+<script>
+/* ── Build wavy title ── */
+function buildTitle(text) {
+  var container = document.getElementById('server-name');
+  container.innerHTML = '';
+  var colors = ['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#c77dff','#ff9f43','#0abde3','#ee5a24'];
+  /* stagger so adjacent letters are offset in the wave cycle */
+  var STAGGER = 0.12; /* seconds between each letter — tune this for tighter/looser wave */
+  text.split('').forEach(function(ch, i) {
+    var span = document.createElement('span');
+    if (ch === ' ') {
+      span.className = 'wave-char space';
+      span.innerHTML = '&nbsp;';
+    } else {
+      span.className = 'wave-char';
+      span.textContent = ch;
+      span.addEventListener('mouseenter', function() {
+        span.style.color = colors[Math.floor(Math.random() * colors.length)];
+        span.style.textShadow = '-1px -1px 0 rgba(255,255,255,0.9), 1px 1px 0 rgba(255,255,255,0.9), 0 0 12px currentColor';
+      });
+      span.addEventListener('mouseleave', function() {
+        span.style.color = '';
+        span.style.textShadow = '';
+      });
+    }
+    span.style.animationDelay = (i * STAGGER) + 's';
+    container.appendChild(span);
+  });
+}
+buildTitle('real gmod niggas');
+
+/* ── Cursor + trail ── */
+var cursor = document.getElementById('cursor');
+var TRAIL = 14;
+var dots = [];
+var positions = [];
+
+for (var i = 0; i < TRAIL; i++) {
+  var d = document.createElement('div');
+  d.className = 'trail-dot';
+  var s = Math.max(2, 7 - i * 0.4);
+  d.style.width  = s + 'px';
+  d.style.height = s + 'px';
+  d.style.opacity = (1 - i / TRAIL) * 0.55;
+  document.body.appendChild(d);
+  dots.push(d);
+  positions.push({ x: 0, y: 0 });
+}
+
+var mx = 0, my = 0;
+
+document.addEventListener('mousemove', function(e) {
+  mx = e.clientX;
+  my = e.clientY;
+  cursor.style.left = mx + 'px';
+  cursor.style.top  = my + 'px';
+});
+
+/* click ripple */
+document.addEventListener('click', function(e) {
+  var r = document.createElement('div');
+  r.className = 'ripple';
+  r.style.left = e.clientX + 'px';
+  r.style.top  = e.clientY + 'px';
+  document.body.appendChild(r);
+  setTimeout(function() { r.parentNode && r.parentNode.removeChild(r); }, 700);
+});
+
+/* cursor grow on interactive elements */
+document.querySelectorAll('.wave-char, .pill, #map-badge').forEach(function(el) {
+  el.addEventListener('mouseenter', function() {
+    cursor.style.width  = '32px';
+    cursor.style.height = '32px';
+    cursor.style.background = 'rgba(124,106,247,0.3)';
+  });
+  el.addEventListener('mouseleave', function() {
+    cursor.style.width  = '20px';
+    cursor.style.height = '20px';
+    cursor.style.background = 'rgba(124,106,247,0.12)';
+  });
+});
+
+/* trail animation loop */
+(function loop() {
+  var px = mx, py = my;
+  dots.forEach(function(d, i) {
+    var prev = i === 0 ? { x: px, y: py } : positions[i - 1];
+    positions[i].x += (prev.x - positions[i].x) * 0.42;
+    positions[i].y += (prev.y - positions[i].y) * 0.42;
+    d.style.left = positions[i].x + 'px';
+    d.style.top  = positions[i].y + 'px';
+  });
+  requestAnimationFrame(loop);
+})();
+
+/* ────────────────────────────────────────────
+   GMod loading-screen callbacks
+   Called by the engine during connection.
+──────────────────────────────────────────── */
+function setProgress(p) {
+  p = Math.min(100, Math.max(0, p));
+  document.getElementById('progress-fill').style.width = p + '%';
+  document.getElementById('topbar').style.width = p + '%';
+  document.getElementById('pct-label').textContent = Math.round(p) + '%';
+}
+function setStatus(m)   { document.getElementById('status').textContent = m; }
+function setFileInfo(m) { var el = document.getElementById('file-info'); if (el) el.textContent = m; }
+
+function GameDetails(n, u, map, mx, sid, gmode) {
+  if (n) buildTitle(n);
+  var b = document.getElementById('map-badge');
+  if (b && map) b.textContent = map;
+  setProgress(5);
+  setStatus('Server found – loading map…');
+}
+function SetStatusChanged(s) {
+  if (!s) return;
+  var f = s;
+  if      (/spawn/i.test(s))       f = 'Spawning in…';
+  else if (/precach/i.test(s))     f = 'Pre-caching resources…';
+  else if (/downloadin/i.test(s))  f = 'Downloading files…';
+  else if (/connect/i.test(s))     f = 'Connecting to server…';
+  setStatus(f);
+  if (/connect/i.test(s))  setProgress(10);
+  if (/precach/i.test(s))  setProgress(50);
+  if (/spawn/i.test(s))    setProgress(90);
+}
+function SetFilesTotal(t)   { if (t > 0) { setStatus('Downloading ' + t + ' files…'); setProgress(35); } }
+function SetFilesNeeded(n)  { if (n === 0) { setStatus('All files up to date!'); setProgress(55); } }
+var _dl = 0, _tot = 0;
+function DownloadingFile(f) { _dl++; var p = _tot > 0 ? 35 + (_dl / _tot) * 40 : 50; setProgress(p); setFileInfo(f || ''); }
+
+/* initial state */
+setProgress(2);
+setStatus('Connecting to server…');
+</script>
+</body>
+</html>
